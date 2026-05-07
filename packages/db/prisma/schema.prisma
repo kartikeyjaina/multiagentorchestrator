@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  admin
+  researcher
+  operator
+}
+
+enum ResearchStatus {
+  draft
+  planning
+  running
+  critical_review
+  synthesizing
+  completed
+  failed
+}
+
+enum TaskStatus {
+  queued
+  running
+  blocked
+  complete
+  failed
+}
+
+enum AgentKind {
+  planner
+  researcher
+  critic
+  synthesizer
+}
+
+model User {
+  id           String      @id @default(auto()) @map("_id") @db.ObjectId
+  email        String      @unique
+  name         String
+  passwordHash String
+  role         Role        @default(user)
+  refreshTokenHash String?
+  sessions     Session[]
+  researches   Research[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Session {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @db.ObjectId
+  user         User     @relation(fields: [userId], references: [id])
+  refreshTokenHash String
+  revokedAt    DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Research {
+  id           String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String      @db.ObjectId
+  user         User        @relation(fields: [userId], references: [id])
+  query        String
+  status       ResearchStatus @default(draft)
+  graph        Json
+  synthesis    String?
+  citations    Json         @default("[]")
+  tokenUsage   Json         @default("{\"input\":0,\"output\":0,\"total\":0}")
+  durationMs   Int          @default(0)
+  tasks        ResearchTask[]
+  outputs      AgentOutput[]
+  sources      Source[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model ResearchTask {
+  id           String      @id @default(auto()) @map("_id") @db.ObjectId
+  researchId   String      @db.ObjectId
+  research     Research    @relation(fields: [researchId], references: [id])
+  externalTaskId String    @unique
+  title        String
+  description  String
+  agent        AgentKind
+  status       TaskStatus  @default(queued)
+  priority     Int         @default(3)
+  dependsOn    String[]
+  progress     Int         @default(0)
+  confidence   Float       @default(0.5)
+  output       AgentOutput?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model AgentOutput {
+  id           String      @id @default(auto()) @map("_id") @db.ObjectId
+  researchId   String      @db.ObjectId
+  research     Research    @relation(fields: [researchId], references: [id])
+  taskId       String      @db.ObjectId @unique
+  task         ResearchTask @relation(fields: [taskId], references: [id])
+  agent        AgentKind
+  output       String
+  citations    Json        @default("[]")
+  confidence   Float
+  createdAt    DateTime    @default(now())
+}
+
+model Source {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  researchId   String    @db.ObjectId
+  research     Research  @relation(fields: [researchId], references: [id])
+  title        String
+  url          String
+  excerpt      String
+  publisher    String?
+  confidence   Float
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
