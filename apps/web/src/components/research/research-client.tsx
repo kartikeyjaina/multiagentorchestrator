@@ -8,6 +8,7 @@ import {
   FileText,
   ShieldCheck,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -29,6 +30,7 @@ import type {
   Source,
 } from "@deep/shared";
 import { useResearchSocket } from "../../hooks/use-research-socket";
+import { ResearchChat } from "./research-chat";
 
 type ResearchDetail = ResearchRecord & {
   tasks: ResearchTask[];
@@ -275,6 +277,14 @@ export function ResearchClient({ id }: { id: string }) {
           </FloatingPanel>
         </div>
       </div>
+
+      {/* Chat Section */}
+      <AnimatedCard className="p-6">
+        <div className="flex items-center gap-2 text-xs uppercase tracking-[0.28em] text-white/35 mb-4">
+          <MessageCircle className="h-3 w-3" /> Research Assistant Chat
+        </div>
+        <ResearchChat researchId={id} />
+      </AnimatedCard>
     </div>
   );
 }

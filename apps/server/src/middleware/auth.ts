@@ -34,7 +34,13 @@ export function authMiddleware(
   }
 
   const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) {
+  // If no Authorization header is present, allow anonymous access
+  // (this lets public endpoints like chat work without a token).
+  // If a header *is* present but invalid, reject with AuthError.
+  if (!header) {
+    return next();
+  }
+  if (!header.startsWith("Bearer ")) {
     return next(new AuthError());
   }
 

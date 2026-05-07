@@ -20,7 +20,9 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@google-cloud/aiplatform": "^6.7.0",
     "@prisma/client": "^6.8.2",
+    "langchain": "^1.4.0",
     "prisma": "^6.8.2"
   }
 }

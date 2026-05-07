@@ -16,13 +16,13 @@ export function createApp() {
   app.use(
     cors({
       origin: (incomingOrigin, callback) => {
+        // In development allow any localhost origin and commonly used dev origins
+        if (env.NODE_ENV === 'development') {
+          return callback(null, true);
+        }
         const allowed = new Set([env.WEB_URL, env.SOCKET_CORS_ORIGIN]);
         // Allow if no origin (same-origin requests, server-to-server) or if allowed
         if (!incomingOrigin || allowed.has(incomingOrigin)) return callback(null, true);
-        // In development, allow localhost variants
-        if (env.NODE_ENV === 'development' && /localhost(:\d+)?$/.test(incomingOrigin || '')) {
-          return callback(null, true);
-        }
         return callback(new Error('CORS origin denied'));
       },
       credentials: true,

@@ -1,3 +1,4 @@
+"use client";
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "../lib/cn";

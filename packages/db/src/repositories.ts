@@ -7,6 +7,19 @@ import type {
 } from "@prisma/client";
 import { prisma } from "./client";
 
+function createObjectIdLike() {
+  const timestamp = Math.floor(Date.now() / 1000)
+    .toString(16)
+    .padStart(8, "0")
+    .slice(-8);
+  const random = Array.from({ length: 8 }, () =>
+    Math.floor(Math.random() * 256)
+      .toString(16)
+      .padStart(2, "0"),
+  ).join("");
+  return `${timestamp}${random}00000000`.slice(0, 24);
+}
+
 // Simple in-memory fallback stores for development (used when Prisma calls fail)
 const mem: {
   users: User[];
@@ -52,7 +65,7 @@ export const userRepository = {
     tryOrFallback(
       () => prisma.user.create({ data }),
       async () => {
-        const id = (data as any).id ?? String(Date.now());
+        const id = (data as any).id ?? createObjectIdLike();
         const user = {
           id,
           email: (data as any).email,
@@ -81,7 +94,7 @@ export const researchRepository = {
     tryOrFallback(
       () => prisma.research.create({ data }),
       async () => {
-        const id = (data as any).id ?? String(Date.now());
+        const id = (data as any).id ?? createObjectIdLike();
         const r = {
           id,
           ...(data as any),
@@ -94,11 +107,18 @@ export const researchRepository = {
     ),
   findById: (id: string) =>
     tryOrFallback(
-      () =>
-        prisma.research.findUnique({
+      async () => {
+        // If the client sent a temporary frontend ID like `research_<ts>`,
+        // avoid calling Prisma (which expects a Mongo ObjectId) and use
+        // the in-memory fallback instead to prevent malformed ObjectID errors.
+        if (typeof id === "string" && id.startsWith("research_")) {
+          return (mem.researches.find((r) => r.id === id) as any) ?? null;
+        }
+        return prisma.research.findUnique({
           where: { id },
           include: { tasks: true, outputs: true, sources: true, user: true },
-        }),
+        });
+      },
       async () => mem.researches.find((r) => r.id === id) as any,
     ),
   findByUserId: (userId: string) =>
@@ -161,7 +181,7 @@ export const sessionRepository = {
     tryOrFallback(
       () => prisma.session.create({ data }),
       async () => {
-        const id = String(Date.now()) + Math.random().toString(36).slice(2);
+        const id = createObjectIdLike();
         const s: any = {
           id,
           userId: (data as any).user?.connect?.id ?? (data as any).userId,
@@ -238,7 +258,7 @@ export const researchTaskRepository = {
       async () => {
         const created = data.map((d: any) => {
           const t = {
-            id: String(Date.now()) + Math.random().toString(36).slice(2),
+            id: createObjectIdLike(),
             ...(d as any),
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -328,5 +348,58 @@ export const sourceRepository = {
     tryOrFallback(
       () => prisma.source.findMany({ where: { researchId } }),
       async () => mem.sources.filter((s) => s.researchId === researchId) as any,
+    ),
+};
+
+export const researchMessageRepository = {
+  create: (data: any) =>
+    tryOrFallback(
+      async () => {
+        // Once migration is done, this will use prisma.researchMessage.create
+        const msg = {
+          id: createObjectIdLike(),
+          ...data,
+          createdAt: new Date(),
+        };
+        mem.outputs.push(msg);
+        return msg;
+      },
+      async () => {
+        const msg = {
+          id: createObjectIdLike(),
+          ...data,
+          createdAt: new Date(),
+        };
+        mem.outputs.push(msg);
+        return msg;
+      },
+    ),
+  findByResearchId: (researchId: string) =>
+    tryOrFallback(
+      async () => {
+        // Once migration is done, this will use prisma.researchMessage.findMany
+        return (mem.outputs as any[]).filter(
+          (m: any) => m.researchId === researchId,
+        );
+      },
+      async () => {
+        return (mem.outputs as any[]).filter(
+          (m: any) => m.researchId === researchId,
+        );
+      },
+    ),
+  findById: (id: string) =>
+    tryOrFallback(
+      async () => {
+        // Once migration is done, this will use prisma.researchMessage.findUnique
+        return (
+          (mem.outputs as any[]).find((m: any) => m.id === id) ?? (null as any)
+        );
+      },
+      async () => {
+        return (
+          (mem.outputs as any[]).find((m: any) => m.id === id) ?? (null as any)
+        );
+      },
     ),
 };

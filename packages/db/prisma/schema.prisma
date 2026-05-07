@@ -48,6 +48,7 @@ model User {
   refreshTokenHash String?
   sessions     Session[]
   researches   Research[]
+  messages     ResearchMessage[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 }
@@ -77,6 +78,7 @@ model Research {
   tasks        ResearchTask[]
   outputs      AgentOutput[]
   sources      Source[]
+  messages     ResearchMessage[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -122,5 +124,18 @@ model Source {
   publisher    String?
   confidence   Float
   publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model ResearchMessage {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  researchId   String    @db.ObjectId
+  research     Research  @relation(fields: [researchId], references: [id], onDelete: Cascade)
+  userId       String    @db.ObjectId
+  user         User      @relation(fields: [userId], references: [id])
+  role         String    // "user" or "assistant"
+  content      String
+  citations    Json      @default("[]")
+  confidence   Float     @default(0.8)
   createdAt    DateTime  @default(now())
 }

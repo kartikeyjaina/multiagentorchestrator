@@ -20,6 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
+        suppressHydrationWarning
         className={`${spaceGrotesk.variable} ${manrope.variable} bg-[#050814] text-white antialiased`}
       >
         <Providers>{children}</Providers>

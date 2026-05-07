@@ -38,10 +38,15 @@ export function DashboardClient() {
 
   const createResearch = useMutation({
     mutationFn: (value: string) =>
-      api.post<{ research: { id: string } }>("/api/researches", {
+      api.post<{ research: { id: string } }>("/api/researches?skipAgents=true", {
         query: value,
       }),
     onSuccess: (result) => router.push(`/research/${result.research.id}`),
+    onError: (err) => {
+      // surface error in console for now; UI will also show disabled state
+      // you can expand this to show an inline error notification
+      console.error("createResearch failed", err);
+    },
   });
 
   const activityItems = useMemo(
@@ -99,7 +104,14 @@ export function DashboardClient() {
               <div className="flex flex-col gap-3">
                 <AnimatedButton
                   className="h-14 min-w-44 bg-white text-[#09111f] hover:bg-cyan-300"
-                  onClick={() => createResearch.mutate(query)}
+                  onClick={() => {
+                    const token = typeof window !== "undefined" ? window.localStorage.getItem("accessToken") : null;
+                    if (!token) {
+                      router.push("/login");
+                      return;
+                    }
+                    createResearch.mutate(query);
+                  }}
                   disabled={createResearch.isPending}
                 >
                   Start research

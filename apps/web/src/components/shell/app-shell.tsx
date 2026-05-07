@@ -19,21 +19,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { commandPaletteOpen, setCommandPaletteOpen, toggleSidebar } =
     useUiStore();
 
-  const [user, setUser] = useState<{ id: string; name?: string } | null>(() => {
-    try {
-      const raw = typeof window !== "undefined" ? window.localStorage.getItem("user") : null;
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Initialize without reading `localStorage` during render to avoid
+  // SSR/client HTML mismatch. Populate from storage in an effect.
+  const [user, setUser] = useState<{ id: string; name?: string } | null>(null);
 
   useEffect(() => {
-    // Refresh server-side user snapshot if we have a token but no user cached
     let mounted = true;
-    const token = typeof window !== "undefined" ? window.localStorage.getItem("accessToken") : null;
-    if (!token) return;
-    if (user) return; // already have local snapshot
+
+    try {
+      const raw = window.localStorage.getItem("user");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (mounted) setUser(parsed);
+      }
+    } catch {}
+
+    // Refresh server-side user snapshot if we have a token but no user cached
+    const token = window.localStorage.getItem("accessToken");
+    if (!token) return () => {
+      mounted = false;
+    };
+
+    if (user) return () => {
+      mounted = false;
+    };
+
     api
       .get<{ id: string; name?: string }>("/api/auth/me")
       .then((u) => {
@@ -47,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => {
         if (mounted) setUser(null);
       });
+
     return () => {
       mounted = false;
     };
@@ -103,16 +114,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               { href: "/settings", label: "Settings", icon: Settings },
               { href: "/login", label: "Login", icon: SquarePen },
               { href: "/register", label: "Register", icon: BriefcaseBusiness },
-            ].map((item) => (
-              <button
-                key={item.href}
-                onClick={() => router.push(item.href)}
-                className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm text-white/70 transition hover:bg-white/5 hover:text-white"
-              >
-                <item.icon className="h-4 w-4 text-white/35" />
-                {item.label}
-              </button>
-            ))}
+            ]
+              .filter((item) => {
+                // hide login/register when we have a local user snapshot
+                if (user && (item.href === "/login" || item.href === "/register")) return false;
+                return true;
+              })
+              .map((item) => (
+                <button
+                  key={item.href}
+                  onClick={() => router.push(item.href)}
+                  className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm text-white/70 transition hover:bg-white/5 hover:text-white"
+                >
+                  <item.icon className="h-4 w-4 text-white/35" />
+                  {item.label}
+                </button>
+              ))}
           </nav>
 
           <div className="mt-auto pt-6">

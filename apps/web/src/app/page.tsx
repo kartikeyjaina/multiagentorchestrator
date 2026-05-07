@@ -20,6 +20,11 @@ export default function HomePage() {
               modern AI products.
             </p>
             <div className="flex flex-wrap gap-3">
+              <Link href="/chat">
+                <AnimatedButton className="h-12 bg-cyan-500 text-white hover:bg-cyan-600">
+                  Start Chat <ArrowRight className="h-4 w-4" />
+                </AnimatedButton>
+              </Link>
               <Link href="/dashboard">
                 <AnimatedButton className="h-12 bg-white text-[#08101f] hover:bg-cyan-300">
                   Enter dashboard <ArrowRight className="h-4 w-4" />
