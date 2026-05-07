@@ -1,15 +1,17 @@
 import { z } from 'zod';
 import { env } from '@deep/config';
-import { GeminiProvider } from '@deep/ai';
+import { OpenRouterProvider } from '@deep/ai';
 import { ResearchOrchestrator } from '@deep/agents';
 import { agentOutputRepository, researchRepository, researchTaskRepository, sourceRepository } from '@deep/db';
 import { researchCreateSchema } from '../schemas/research.schema';
 import { AppError } from '../utils/errors';
 import { socketManager } from '../sockets';
 
-const provider = new GeminiProvider({
-  apiKey: env.GEMINI_API_KEY,
-  model: env.GEMINI_MODEL
+const provider = new OpenRouterProvider({
+  apiKey: env.OPENROUTER_API_KEY,
+  model: env.OPENROUTER_MODEL,
+  appName: 'Deep Research Platform',
+  siteUrl: env.SERVER_URL,
 });
 
 const orchestrator = new ResearchOrchestrator(provider);

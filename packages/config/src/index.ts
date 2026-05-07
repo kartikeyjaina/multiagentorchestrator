@@ -19,8 +19,15 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
-  GEMINI_API_KEY: z.string().min(1),
+
+  // OpenRouter (primary provider)
+  OPENROUTER_API_KEY: z.string().min(1),
+  OPENROUTER_MODEL: z.string().min(1).default('google/gemini-2.0-flash-001'),
+
+  // Gemini direct (kept for fallback / legacy, now optional)
+  GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().min(1).default('gemini-2.0-flash'),
+
   SOCKET_CORS_ORIGIN: z.string().url()
 });
 

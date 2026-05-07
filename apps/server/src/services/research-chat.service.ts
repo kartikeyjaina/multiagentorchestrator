@@ -1,13 +1,15 @@
 import { z } from "zod";
-import { GeminiProvider } from "@deep/ai";
+import { OpenRouterProvider } from "@deep/ai";
 import { env } from "@deep/config";
 import { researchMessageRepository, researchRepository } from "@deep/db";
 import type { MessageRole } from "@deep/shared";
 import { socketManager } from "../sockets";
 
-const provider = new GeminiProvider({
-  apiKey: env.GEMINI_API_KEY,
-  model: env.GEMINI_MODEL,
+const provider = new OpenRouterProvider({
+  apiKey: env.OPENROUTER_API_KEY,
+  model: env.OPENROUTER_MODEL,
+  appName: "Deep Research Platform",
+  siteUrl: env.SERVER_URL,
 });
 
 export const researchChatService = {
@@ -109,31 +111,29 @@ Respond concisely with insights based on the research. Be specific and cite rele
       } catch (aiError: any) {
         console.error("AI generation error:", aiError);
 
-        // If provider reported quota/exhausted (429 / RESOURCE_EXHAUSTED), return an actionable message
+        // Extract a meaningful message from the provider error
         let content = "I encountered an issue generating a response. Please try again.";
         try {
-          // Provider errors may be nested: outer AIProviderError -> inner AIProviderError -> cause object
-          const inner = aiError?.cause?.cause ?? aiError?.cause ?? aiError;
-          const cause = inner;
-          if (cause && (cause.status === 429 || cause.status === 'RESOURCE_EXHAUSTED')) {
-            // Try to extract a human-friendly message from the provider body
-            const body = typeof cause.body === 'string' ? cause.body : undefined;
-            let providerMsg = undefined;
-            if (body) {
-              try {
-                const parsed = JSON.parse(body);
-                providerMsg = parsed?.error?.message;
-              } catch (e) {
-                providerMsg = body;
-              }
-            }
+          const msg: string = aiError?.message ?? "";
 
-            content = `AI provider quota exhausted. ${providerMsg ?? 'Enable billing or request quota for your Gemini model.'}`;
+          if (/quota|resource.?exhausted|rate.?limit|too.?many.?requests|free.?tier|429|insufficient.?credits/i.test(msg)) {
+            content = "OpenRouter quota or rate limit reached. Please wait a moment and try again.";
+          } else if (/api.?key|invalid.?key|unauthorized|authentication/i.test(msg)) {
+            content = "AI provider authentication failed. Please contact support.";
+          } else if (/model.*not found|not found.*model/i.test(msg)) {
+            content = "AI model configuration error. Please contact support.";
+          } else if (/timed? out/i.test(msg)) {
+            content = "AI request timed out. Please try again.";
+          } else if (msg.length > 0) {
+            content = process.env["NODE_ENV"] === "development"
+              ? `AI error: ${msg.slice(0, 200)}`
+              : "I encountered an issue generating a response. Please try again.";
           }
-        } catch (e) {
-          // ignore
+        } catch (_) {
+          // ignore extraction errors, keep generic message
         }
 
+        console.error("Fallback assistant content:", content);
         const fallbackMsg = await researchMessageRepository.create({
           researchId,
           userId,

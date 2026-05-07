@@ -6,6 +6,7 @@
   "dependencies": {
     "@deep/config": "workspace:*",
     "@deep/shared": "workspace:*",
+    "@google/generative-ai": "^0.24.1",
     "zod": "^3.25.76"
   },
   "devDependencies": {

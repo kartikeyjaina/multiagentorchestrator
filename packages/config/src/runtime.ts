@@ -7,5 +7,8 @@ export const runtimeConfig = {
   webUrl: env.WEB_URL,
   serverUrl: env.SERVER_URL,
   socketCorsOrigin: env.SOCKET_CORS_ORIGIN,
-  geminiModel: env.GEMINI_MODEL
+  // OpenRouter (primary)
+  openRouterModel: env.OPENROUTER_MODEL,
+  // Gemini direct (legacy/fallback)
+  geminiModel: env.GEMINI_MODEL,
 } as const;
